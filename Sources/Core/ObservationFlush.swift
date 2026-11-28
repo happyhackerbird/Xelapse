@@ -54,8 +54,9 @@ protocol ObservationFlushable: AnyObject {
 extension ObservationRegistrar {
     /// 値を変えずに `keyPaths` の各プロパティの変更を通知する。
     func notifyWithoutChange<Subject: Observable>(of subject: Subject, keyPaths: [PartialKeyPath<Subject>]) {
-        // RED: 通知しない（修正前と同じ挙動）。テストが失敗することを確認してから実装する。
-        _ = (subject, keyPaths)
+        for keyPath in keyPaths {
+            (keyPath as? any ObservationNotifyingKeyPath)?.notifyWithoutChange(self, of: subject)
+        }
     }
 }
 
