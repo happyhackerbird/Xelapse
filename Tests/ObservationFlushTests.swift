@@ -20,7 +20,7 @@ struct ObservationFlushTests {
             installStaleObservation { _ = models.project.name },
             installStaleObservation { _ = models.log.endDate },
             installStaleObservation { _ = models.session.startDate },
-            installStaleObservation { _ = models.note.text },
+            installStaleObservation { _ = models.note.text }
         ]
         // 修正前の状態: 値が変わらない限り観測は発火せず、レジストラに残り続ける（メモリリークの原因）。
         #expect(stale.allSatisfy { $0() != nil })
@@ -133,8 +133,8 @@ struct ObservationFlushTests {
         Set(keyPaths.map { String(describing: $0).split(separator: ".").last.map(String.init) ?? "" })
     }
 
-    private func schemaPropertyNames(_ schema: Schema, entity: String) -> Set<String> {
-        let entity = schema.entities.first { $0.name == entity }
+    private func schemaPropertyNames(_ schema: Schema, entity entityName: String) -> Set<String> {
+        let entity = schema.entities.first { $0.name == entityName }
         return Set(entity?.properties.map { $0.name } ?? [])
     }
 
