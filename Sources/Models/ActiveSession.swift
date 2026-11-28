@@ -21,3 +21,15 @@ final class ActiveSession {
         (endDate ?? Date()).timeIntervalSince(startDate)
     }
 }
+
+// MARK: - 古い観測の解放（ObservationFlush）
+
+extension ActiveSession: ObservationFlushableModel {
+    static var observedKeyPaths: [PartialKeyPath<ActiveSession>] {
+        [\.id, \.startDate, \.endDate]
+    }
+
+    func notifyObserversWithoutChange() {
+        _$observationRegistrar.notifyWithoutChange(of: self, keyPaths: Self.observedKeyPaths)
+    }
+}

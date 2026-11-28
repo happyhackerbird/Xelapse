@@ -39,3 +39,15 @@ final class Project {
         Color(hex: colorHex) ?? .accentColor
     }
 }
+
+// MARK: - 古い観測の解放（ObservationFlush）
+
+extension Project: ObservationFlushableModel {
+    static var observedKeyPaths: [PartialKeyPath<Project>] {
+        [\.id, \.name, \.colorHex, \.createdAt, \.sortOrder, \.logs, \.workNotes]
+    }
+
+    func notifyObserversWithoutChange() {
+        _$observationRegistrar.notifyWithoutChange(of: self, keyPaths: Self.observedKeyPaths)
+    }
+}

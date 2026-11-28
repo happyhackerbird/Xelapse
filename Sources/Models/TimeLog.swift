@@ -31,3 +31,15 @@ final class TimeLog {
         (endDate ?? now).timeIntervalSince(startDate)
     }
 }
+
+// MARK: - 古い観測の解放（ObservationFlush）
+
+extension TimeLog: ObservationFlushableModel {
+    static var observedKeyPaths: [PartialKeyPath<TimeLog>] {
+        [\.id, \.startDate, \.endDate, \.project, \.notes]
+    }
+
+    func notifyObserversWithoutChange() {
+        _$observationRegistrar.notifyWithoutChange(of: self, keyPaths: Self.observedKeyPaths)
+    }
+}

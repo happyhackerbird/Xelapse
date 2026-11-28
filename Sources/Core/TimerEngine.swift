@@ -373,3 +373,15 @@ extension TimerEngine {
         return .started
     }
 }
+
+// MARK: - 古い観測の解放（ObservationFlush）
+
+extension TimerEngine: ObservationFlushable {
+    static var observedKeyPaths: [PartialKeyPath<TimerEngine>] {
+        [\.runningProjectIDs, \.runningColorHexes, \.runningStartDates, \.idleStoppedProjectNames, \.pendingNoteLogs]
+    }
+
+    func notifyObserversWithoutChange() {
+        _$observationRegistrar.notifyWithoutChange(of: self, keyPaths: Self.observedKeyPaths)
+    }
+}
