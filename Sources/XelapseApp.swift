@@ -11,6 +11,8 @@ struct XelapseApp: App {
     @State private var engine = TimerEngine()
     @State private var activeTimeTracker = ActiveTimeTracker()
     @State private var navigation = AppNavigation()
+    /// macOS 14 の SwiftUI が残す古い観測登録を定期的に解放する（`ObservationFlush` 参照）。
+    @State private var observationFlush = ObservationFlushScheduler()
     private let container: ModelContainer
 
     init() {
@@ -65,6 +67,7 @@ struct XelapseApp: App {
                 .onAppear {
                     engine.configure(context: container.mainContext)
                     activeTimeTracker.configure(context: container.mainContext)
+                    observationFlush.start(context: container.mainContext, observables: [engine, navigation])
                 }
         }
         .menuBarExtraStyle(.window)

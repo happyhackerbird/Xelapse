@@ -40,3 +40,15 @@ enum MainTab: String, CaseIterable, Identifiable {
 final class AppNavigation {
     var selectedTab: MainTab = .dashboard
 }
+
+// MARK: - 古い観測の解放（ObservationFlush）
+
+extension AppNavigation: ObservationFlushable {
+    static var observedKeyPaths: [PartialKeyPath<AppNavigation>] {
+        [\.selectedTab]
+    }
+
+    func notifyObserversWithoutChange() {
+        _$observationRegistrar.notifyWithoutChange(of: self, keyPaths: Self.observedKeyPaths)
+    }
+}

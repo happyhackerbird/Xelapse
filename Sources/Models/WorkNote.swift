@@ -15,3 +15,15 @@ final class WorkNote {
         self.projects = projects
     }
 }
+
+// MARK: - 古い観測の解放（ObservationFlush）
+
+extension WorkNote: ObservationFlushableModel {
+    static var observedKeyPaths: [PartialKeyPath<WorkNote>] {
+        [\.id, \.text, \.projects]
+    }
+
+    func notifyObserversWithoutChange() {
+        _$observationRegistrar.notifyWithoutChange(of: self, keyPaths: Self.observedKeyPaths)
+    }
+}

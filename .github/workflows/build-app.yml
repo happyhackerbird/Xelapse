@@ -1,0 +1,66 @@
+name: Build app (fork)
+
+# フォーク専用: PR の内容でアプリ（ad-hoc 署名のユニバーサル Xelapse.app）をビルドし、
+# Artifact としてダウンロードできるようにする。手順は publish-release.yml の attach-app と同じ。
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  XCODE_VERSION: "26.3"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcode_path="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [[ ! -d "$xcode_path" ]]; then
+            echo "::error::Xcode ${XCODE_VERSION} is not installed at ${xcode_path}"
+            exit 1
+          fi
+          sudo xcode-select --switch "$xcode_path"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build universal release app
+        run: |
+          xcodegen generate
+          xcodebuild build \
+            -project Xelapse.xcodeproj \
+            -scheme Xelapse \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath release-build \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGN_STYLE=Manual \
+            ARCHS='arm64 x86_64' \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Verify and package app
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          app_path="release-build/Build/Products/Release/Xelapse.app"
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+          lipo "${app_path}/Contents/MacOS/Xelapse" -verify_arch arm64 x86_64
+          mkdir -p dist
+          archive_name="Xelapse-${SOURCE_SHA:0:7}.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app_path" "dist/${archive_name}"
+          (cd dist && shasum -a 256 "$archive_name" > "${archive_name}.sha256")
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Xelapse-app
+          path: dist/
+          retention-days: 14
